@@ -151,3 +151,6 @@ ORDER BY LibraryName, Title;
 
 The current database should be `koha_lite`, the base-table count should be 14,
 and the available-catalog query should return the included sample data.
+
+TO-DO: Extract a case study from this book and begin researching it avidly--
+<https://open.umn.edu/opentextbooks/textbooks/artificial-intelligence-and-librarianship>
