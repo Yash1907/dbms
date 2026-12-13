@@ -1,0 +1,15 @@
+# Install in dependency order. The history generator executes after 30_operations.
+database/01_schema/010_reference_tables.sql
+database/01_schema/020_core_tables.sql
+database/01_schema/030_relationship_tables.sql
+database/01_schema/040_constraints.sql
+database/02_programmability/010_views.sql
+database/02_programmability/020_functions.sql
+database/02_programmability/030_procedures.sql
+database/02_programmability/040_triggers.sql
+database/04_seed/010_reference_data.sql
+final_project/sql/10_final_schema.sql
+final_project/sql/20_metadata.sql
+final_project/sql/30_operations.sql
+final_project/sql/40_access.sql
+database/04_seed/020_sample_data.sql
