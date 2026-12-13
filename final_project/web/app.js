@@ -3,6 +3,7 @@ const size = 12;
 let auth = '', metric = 'checkouts', activityOffset = 0, auditOffset = 0;
 let dashboardRequest = 0, activityRequest = 0, auditRequest = 0;
 const dateFormatter = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'});
+const timeFormatter = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', dateStyle: 'short', timeStyle: 'medium'});
 $('#day').value = dateFormatter.format(new Date());
 
 function node(tag, text) {
@@ -63,6 +64,9 @@ for (const tab of document.querySelectorAll('[data-tab]')) {
 
 function display(value) {
   if (value == null) return '—';
+  if (typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(value)) {
+    return timeFormatter.format(new Date(value));
+  }
   if (typeof value === 'string' && value.startsWith('{')) {
     try { return Object.entries(JSON.parse(value)).map(([key,val]) => `${key}: ${val ?? '—'}`).join(' · '); } catch { return value; }
   }

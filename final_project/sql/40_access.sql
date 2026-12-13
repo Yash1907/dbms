@@ -30,6 +30,23 @@ CREATE DEFINER='koha_final_definer'@'localhost' VIEW final_managed_library AS
 SELECT dl.LibraryID FROM DirectorLibrary dl JOIN UserRole ur ON ur.UserID=dl.UserID AND ur.RoleCode='DIRECTOR'
 WHERE dl.UserID=final_person();
 
+CREATE DEFINER='koha_final_definer'@'localhost' VIEW final_checkouts AS
+SELECT l.LoanID,t.Title,l.CheckoutLibraryID,l.CheckoutAt,l.LoanStatus
+FROM SessionIdentity si JOIN UserAccount u ON u.UserID=si.PersonID AND u.IsActive
+JOIN Loan l JOIN BookCopy c USING (BookCopyID) JOIN BookTitle t USING (BookTitleID)
+LEFT JOIN UserRole ur ON ur.UserID=si.PersonID AND ur.RoleCode='DIRECTOR'
+LEFT JOIN DirectorLibrary dl ON dl.UserID=ur.UserID AND dl.LibraryID=l.CheckoutLibraryID
+WHERE si.LoginName=SUBSTRING_INDEX(USER(),'@',1) AND (l.PatronUserID=si.PersonID OR dl.UserID IS NOT NULL);
+
+CREATE DEFINER='koha_final_definer'@'localhost' VIEW final_returns AS
+SELECT l.LoanID,t.Title,l.ReturnLibraryID,l.ReturnedAt
+FROM SessionIdentity si JOIN UserAccount u ON u.UserID=si.PersonID AND u.IsActive
+JOIN Loan l JOIN BookCopy c USING (BookCopyID) JOIN BookTitle t USING (BookTitleID)
+LEFT JOIN UserRole ur ON ur.UserID=si.PersonID AND ur.RoleCode='DIRECTOR'
+LEFT JOIN DirectorLibrary dl ON dl.UserID=ur.UserID AND dl.LibraryID=l.ReturnLibraryID
+WHERE si.LoginName=SUBSTRING_INDEX(USER(),'@',1) AND l.ReturnedAt IS NOT NULL
+  AND (l.PatronUserID=si.PersonID OR dl.UserID IS NOT NULL);
+
 CREATE DEFINER='koha_final_definer'@'localhost' VIEW final_visit_scope AS
 SELECT v.VisitID,v.LibraryID,v.VisitedAt,v.RecordingMethod
 FROM Visit v WHERE v.PatronUserID=final_person() OR EXISTS (

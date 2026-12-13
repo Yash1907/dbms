@@ -17,7 +17,7 @@ SCHEMA = "koha_lite_final"
 VERSION = "2.0.0"
 DEMO_LOGINS = {"koha_final_donor": 5, "koha_final_director": 3, "koha_final_patron": 1, "koha_final_etl": None}
 DEFAULT_ROLES = ["koha_final_donor_role", "koha_final_director_role", "koha_final_patron_role", "koha_final_etl_role"]
-APP_VIEWS = ("final_session", "final_donation_scope", "final_donation_audit", "final_loan_scope", "final_visit_scope",
+APP_VIEWS = ("final_session", "final_donation_scope", "final_donation_audit", "final_loan_scope", "final_visit_scope", "final_checkouts", "final_returns",
              "final_managed_library", "DonationTransition", "TransitionField", "Indicator", "IndicatorValue", "vw_AvailableCatalog")
 
 

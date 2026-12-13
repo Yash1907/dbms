@@ -16,8 +16,8 @@ app.json.sort_keys = False
 app.json.default = lambda value: value.replace(tzinfo=timezone.utc).isoformat() if isinstance(value, datetime) else value.isoformat()
 ZONE = ZoneInfo("America/New_York")
 METRICS = {
-    "checkouts": ("Checkouts", "final_loan_scope", "CheckoutAt", "LoanID", "LoanID,Title,CheckoutLibraryID,CheckoutAt,LoanStatus"),
-    "returns": ("Returns", "final_loan_scope", "ReturnedAt", "LoanID", "LoanID,Title,ReturnLibraryID,ReturnedAt"),
+    "checkouts": ("Checkouts", "final_checkouts", "CheckoutAt", "LoanID", "LoanID,Title,CheckoutLibraryID,CheckoutAt,LoanStatus"),
+    "returns": ("Returns", "final_returns", "ReturnedAt", "LoanID", "LoanID,Title,ReturnLibraryID,ReturnedAt"),
     "donations": ("Donations offered", "final_donation_scope", "SubmittedAt", "DonationID", "DonationID,Title,ReceivingLibraryID,OfferedQuantity,DonationStatus,SubmittedAt"),
     "decisions": ("Donations decided", "final_donation_scope", "DecidedAt", "DonationID", "DonationID,Title,AcceptedQuantity,DonationStatus,DecidedAt"),
     "visits": ("Visits", "final_visit_scope", "VisitedAt", "VisitID", "VisitID,LibraryID,VisitedAt,RecordingMethod"),
