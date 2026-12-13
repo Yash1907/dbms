@@ -60,6 +60,14 @@ BEGIN
     END IF;
 
     START TRANSACTION;
+    IF p_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM Donation d WHERE d.DonationID=p_id
+          AND (d.DonorUserID=v_actor OR EXISTS (
+              SELECT 1 FROM DirectorLibrary dl JOIN UserRole ur ON ur.UserID=dl.UserID AND ur.RoleCode='DIRECTOR'
+              WHERE dl.UserID=v_actor AND dl.LibraryID=d.ReceivingLibraryID))
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31001, MESSAGE_TEXT='This donation is unavailable to the current account.';
+    END IF;
     IF p_id IS NOT NULL THEN
         SET v_state=NULL;
         SELECT d.DonationStatus,d.ReceivingLibraryID,d.DonorUserID,i.DonationItemID,i.BookTitleID,i.OfferedQuantity,
@@ -111,7 +119,7 @@ BEGIN
                 SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31002, MESSAGE_TEXT='The submission request key is invalid.';
             END IF;
             SET v_request_key=JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$._requestKey'));
-            SET v_request_sha=SHA2(CAST(JSON_REMOVE(p_payload,'$._requestKey') AS CHAR),256);
+            SET v_request_sha=SHA2(CAST(JSON_ARRAY(p_action,JSON_REMOVE(p_payload,'$._requestKey')) AS CHAR),256);
             INSERT INTO DonationRequest (PersonID,RequestKey,PayloadSHA)
             VALUES (v_actor,v_request_key,v_request_sha) ON DUPLICATE KEY UPDATE RequestKey=RequestKey;
             SELECT PayloadSHA,DonationID INTO v_previous_sha,v_previous_id FROM DonationRequest
@@ -123,6 +131,12 @@ BEGIN
         SET v_library=JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$.library'));
         SET v_title=JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$.title'));
         SET v_offered=JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$.quantity'));
+    END IF;
+    IF (v_rule='OFFER' AND (v_state<>'NEW' OR v_next<>'SUBMITTED'))
+       OR (v_rule='ALL' AND v_next<>'ACCEPTED')
+       OR (v_rule='BETWEEN' AND v_next<>'PARTIALLY_ACCEPTED')
+       OR (v_rule='ZERO' AND v_next<>'REJECTED') THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31090, MESSAGE_TEXT='The workflow metadata defines an inconsistent state transition.';
     END IF;
     IF v_previous_id IS NULL AND NOT EXISTS (SELECT 1 FROM Library WHERE LibraryID=v_library AND LibraryStatus='ACTIVE' FOR SHARE) THEN
         SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31002, MESSAGE_TEXT='Select an active receiving library.';

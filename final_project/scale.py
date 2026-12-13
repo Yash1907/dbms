@@ -1,19 +1,51 @@
 """Load 100,000 labeled synthetic loans and record measured query plans."""
 
 import argparse
+import base64
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta, timezone
 import json
 import os
 from pathlib import Path
 from statistics import median
+import tempfile
 from time import perf_counter
 from zoneinfo import ZoneInfo
+from uuid import uuid4
 
-from .build import connect
+from .app import app, query
+from .build import connect, demo_password
+from .warehouse import sweep
 
 COUNT = 100_000
 BATCH = 2_000
 LOAN_ID_BASE = 10_000_000
+FIXTURE_BASE = 20_000
+
+
+def fixture(cursor, origin):
+    cursor.executemany("INSERT IGNORE INTO UserAccount (UserID,DisplayName,Email) VALUES (%s,%s,%s)",
+                       [(FIXTURE_BASE+i, f"Scale patron {i}", f"scale-patron-{i}@example.test") for i in range(180)])
+    cursor.executemany("INSERT IGNORE INTO BookTitle (BookTitleID,Title,AuthorName,CategoryID) VALUES (%s,%s,'Scale fixture',%s)",
+                       [(FIXTURE_BASE+i, f"Scale title {i}", 1+i%5) for i in range(60)])
+    cursor.executemany("INSERT IGNORE INTO BookCopy (BookCopyID,BookTitleID,CurrentLibraryID,RegistrationSource,RegisteredByUserID) "
+                       "VALUES (%s,%s,%s,'DIRECT',3)",
+                       [(FIXTURE_BASE+i, FIXTURE_BASE+i%60, 1+i%3) for i in range(360)])
+    for index in range(120):
+        donation = FIXTURE_BASE + index
+        cursor.execute("SELECT DonationID FROM Donation WHERE DonationID=%s", (donation,))
+        if cursor.fetchone():
+            continue
+        cursor.execute("START TRANSACTION")
+        try:
+            cursor.execute("INSERT INTO Donation (DonationID,DonorUserID,ReceivingLibraryID,SubmittedAt) VALUES (%s,%s,%s,%s)",
+                           (donation, FIXTURE_BASE+index, 1+index%3, origin - timedelta(days=index%30)))
+            cursor.execute("INSERT INTO DonationItem (DonationID,BookTitleID,OfferedQuantity) VALUES (%s,%s,%s)",
+                           (donation, FIXTURE_BASE+index%60, 1+index%7))
+            cursor.execute("COMMIT")
+        except Exception:
+            cursor.execute("ROLLBACK")
+            raise
 
 
 def seed(cursor, day):
@@ -22,19 +54,22 @@ def seed(cursor, day):
     if previous == COUNT:
         return 0
     origin = datetime.combine(day, time(15), timezone.utc).replace(tzinfo=None)
+    fixture(cursor, origin)
     for start in range(0, COUNT, BATCH):
         cursor.execute("""INSERT INTO Loan (LoanID,BookCopyID,PatronUserID,CheckoutLibraryID,CheckoutRecordedByUserID,
                 CheckoutAt,ReturnLibraryID,ReturnRecordedByUserID,ReturnedAt,LoanStatus)
             WITH digit AS (SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
                            UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7
                            UNION ALL SELECT 8 UNION ALL SELECT 9)
-            SELECT %s+n, IF(MOD(n,3)=0,4,IF(MOD(n,3)=1,5,6)),1+MOD(n,2),1+MOD(n,3),1+MOD(n,2),
-                stamp,1+MOD(n,3),1+MOD(n,2),TIMESTAMPADD(MINUTE,30,stamp),'RETURNED'
-            FROM (SELECT n, TIMESTAMPADD(SECOND,MOD(n*37,21600),TIMESTAMPADD(DAY,-MOD(n,360),%s)) AS stamp
+            SELECT %s+n,%s+copy_offset,%s+MOD(n+FLOOR(n/360),180),1+MOD(copy_offset,3),3,
+                stamp,1+MOD(copy_offset+FLOOR(n/1000),3),3,TIMESTAMPADD(MINUTE,30,stamp),'RETURNED'
+            FROM (SELECT n, MOD(n+FLOOR(n/360),360) AS copy_offset,
+                  TIMESTAMPADD(SECOND,MOD(n*37,21600),TIMESTAMPADD(DAY,-MOD(n,360),%s)) AS stamp
                   FROM (SELECT %s+a.d+10*b.d+100*c.d+1000*d.d AS n
                         FROM digit a CROSS JOIN digit b CROSS JOIN digit c CROSS JOIN digit d
                         WHERE d.d<2) sequence) fixture
-            WHERE NOT EXISTS (SELECT 1 FROM Loan existing WHERE existing.LoanID=%s+n)""", (LOAN_ID_BASE, origin, start, LOAN_ID_BASE))
+            WHERE NOT EXISTS (SELECT 1 FROM Loan existing WHERE existing.LoanID=%s+n)""",
+                       (LOAN_ID_BASE, FIXTURE_BASE, FIXTURE_BASE, origin, start, LOAN_ID_BASE))
     return COUNT - previous
 
 
@@ -75,17 +110,55 @@ def measure(admin, director, day):
     return evidence
 
 
+def service_metrics(day):
+    login = f"koha_final_director:{demo_password('director')}"
+    headers = {"Authorization": "Basic " + base64.b64encode(login.encode()).decode()}
+    data = {}
+    with app.test_client() as client:
+        for name, path in {"dashboard": f"dashboard?day={day}", "first_page": f"checkouts?day={day}&limit=12",
+                           "deep_page": f"checkouts?day={day}&limit=12&offset=100", "audit": "audit?id=1&limit=12"}.items():
+            times = []
+            for _ in range(5):
+                started = perf_counter()
+                response = client.get(f"/api/{path}", headers=headers)
+                if response.status_code != 200:
+                    raise RuntimeError(f"Benchmark {name} returned HTTP {response.status_code}.")
+                times.append(round((perf_counter() - started) * 1000, 3))
+            data[name] = {"samples_ms": times, "median_ms": median(times)}
+    return data
+
+
+def concurrent_offers():
+    def submit(_):
+        with connect("koha_final_donor", demo_password("donor")) as donor:
+            payload = json.dumps({"library": 1, "title": 5, "quantity": 1, "_requestKey": str(uuid4())})
+            start = perf_counter()
+            query(donor, "CALL final_donation(NULL,'SUBMIT',%s)", (payload,))
+            return round((perf_counter() - start) * 1000, 3)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        samples = list(pool.map(submit, range(12)))
+    return {"workers": 4, "operations": len(samples), "median_ms": median(samples), "max_ms": max(samples), "samples_ms": samples}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--day", type=date.fromisoformat, default=datetime.now(ZoneInfo("America/New_York")).date())
     parser.add_argument("--output", type=Path, default=Path(".build-work/scaled-plans.json"))
+    parser.add_argument("--baseline-evidence", type=Path, help="Retain the pre-seed measurements when repeating on the same fixture.")
     args = parser.parse_args()
     with (connect(os.environ.get("KOHA_ADMIN_USER", "root"), os.environ.get("KOHA_ADMIN_PASSWORD", "")) as db,
-          connect("koha_final_director", os.environ["KOHA_DEMO_PASSWORD"]) as director):
+          connect("koha_final_director", demo_password("director")) as director):
         with db.cursor(buffered=True) as cursor, director.cursor(buffered=True) as director_cursor:
             cursor.execute("SELECT VERSION(),COUNT(*) FROM Loan")
             version, before = cursor.fetchone()
             baseline = measure(cursor, director_cursor, args.day) if before < COUNT else None
+            counts_before = before
+            if baseline is None and args.baseline_evidence:
+                prior = json.loads(args.baseline_evidence.read_text(encoding="utf-8"))
+                if prior["day_et"] != args.day.isoformat() or prior["mysql"] != version:
+                    raise ValueError("The baseline evidence refers to a different server version or fixture date.")
+                baseline = prior["baseline"]
+                counts_before = prior["loan_rows_before"]
             started = perf_counter()
             loaded = seed(cursor, args.day)
             seconds = round(perf_counter() - started, 3)
@@ -96,6 +169,23 @@ def main():
             results = {"mysql": version, "day_et": args.day.isoformat(), "loan_rows_before": before,
                        "synthetic_rows_loaded": loaded, "seed_seconds": seconds, "loan_rows_after": after,
                        "baseline": baseline, "scaled": measure(cursor, director_cursor, args.day)}
+            results["baseline_loan_rows"] = counts_before
+            cursor.execute("SELECT COUNT(DISTINCT BookCopyID),COUNT(DISTINCT PatronUserID),COUNT(DISTINCT CheckoutLibraryID) FROM Loan")
+            copies, users, libraries = cursor.fetchone()
+            results["distribution"] = {"loan_copies": copies, "loan_patrons": users, "checkout_libraries": libraries}
+            cursor.execute("SELECT table_name,data_length,index_length FROM information_schema.tables WHERE table_schema=DATABASE() "
+                           "AND LOWER(table_name) IN ('loan','loanhistory','warehousechange') ORDER BY table_name")
+            results["allocated_bytes"] = cursor.fetchall()
+    results["service"] = service_metrics(args.day)
+    with tempfile.TemporaryDirectory() as directory:
+        for label in ("initial", "no_change"):
+            started = perf_counter()
+            count, watermark = sweep(Path(directory))
+            results[f"warehouse_{label}"] = {"changes": count, "watermark": watermark, "seconds": round(perf_counter() - started, 3)}
+        results["concurrent_donation_writes"] = concurrent_offers()
+        started = perf_counter()
+        count, watermark = sweep(Path(directory))
+        results["warehouse_incremental"] = {"changes": count, "watermark": watermark, "seconds": round(perf_counter() - started, 3)}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     print(f"Measured {after:,} loans. Evidence saved to {args.output}.")

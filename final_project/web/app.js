@@ -24,7 +24,7 @@ async function request(path, body) {
     headers: {Authorization: auth, ...(body ? {'Content-Type': 'application/json', 'X-Koha-Request': 'web'} : {})},
     ...(body ? {method: 'POST', body: JSON.stringify(body)} : {}),
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => ({message: 'The service returned an unreadable response.', level: 'critical'}));
   if (!response.ok) throw Object.assign(new Error(data.message), {level: data.level});
   return data;
 }
@@ -43,23 +43,32 @@ $('#login-form').addEventListener('submit', run(async (event) => {
   auth = `Basic ${btoa(String.fromCharCode(...credentials))}`;
   const session = await request('session');
   if (!session.length) throw new Error('This login has no active library role.');
+  const roles = new Set(session.map((row) => row.RoleCode));
+  $('[data-tab="circulation"]').hidden = !roles.has('PATRON');
+  $('#review-attempts').hidden = !roles.has('AUDITOR');
+  if (roles.has('AUDITOR')) {
+    $('[data-tab="dashboard"]').hidden = true;
+    $('[data-tab="workflow"]').hidden = true;
+  }
   $('#operator').textContent = session[0].DisplayName;
   $('#login').hidden = true;
   $('#operations').hidden = false;
   $('#signout').hidden = false;
   $('#login-form').reset();
-  await dashboard();
+  if (roles.has('AUDITOR')) $('[data-tab="audit"]').click();
+  else await dashboard();
 }));
 $('#signout').addEventListener('click', () => location.reload());
 
 for (const tab of document.querySelectorAll('[data-tab]')) {
-  tab.addEventListener('click', () => {
+  tab.addEventListener('click', run(async () => {
     for (const other of document.querySelectorAll('[data-tab]')) {
       other.removeAttribute('aria-current');
       $(`#${other.dataset.tab}`).hidden = other !== tab;
     }
     tab.setAttribute('aria-current', 'page');
-  });
+    if (tab.dataset.tab === 'circulation') await circulation(0);
+  }));
 }
 
 function display(value) {
@@ -73,7 +82,7 @@ function display(value) {
   return String(value);
 }
 
-function renderPage(target, page, change) {
+function renderPage(target, page, change, rowAction) {
   target.replaceChildren();
   if (page.rows.length) {
     const wrapper = node('div'); wrapper.className = 'grid';
@@ -83,13 +92,18 @@ function renderPage(target, page, change) {
     for (const column of columns) {
       const th = node('th', column.replace(/([a-z])([A-Z])/g, '$1 $2')); th.scope = 'col'; labels.append(th);
     }
+    if (rowAction) labels.append(node('th', 'Action'));
     head.append(labels); table.append(head, body); wrapper.append(table); target.append(wrapper);
     for (const row of page.rows) {
       const tr = node('tr');
       for (const column of columns) tr.append(node('td', display(row[column])));
+      if (rowAction) {
+        const action = node('td'); action.append(rowAction(row)); tr.append(action);
+      }
       body.append(tr);
     }
   } else target.append(node('p', 'No matching records are visible.'));
+  if (!change) return;
   const pages = node('div'); pages.className = 'pagination';
   const previous = node('button', 'Previous'), next = node('button', 'Next');
   previous.disabled = !page.offset; next.disabled = !page.hasNext;
@@ -138,6 +152,61 @@ async function audit(id, offset) {
 }
 $('#audit-search').addEventListener('submit', run((event) => audit(Number(new FormData(event.currentTarget).get('id')), 0)));
 
+async function attempts(offset) {
+  const serial = ++auditRequest;
+  const page = await request(`rejected-attempts?offset=${offset}&limit=${size}`);
+  if (serial === auditRequest) renderPage($('#audit-table'), page, attempts);
+}
+$('#review-attempts').addEventListener('click', run(() => attempts(0)));
+
+async function circulation(offset, loanOffset = 0) {
+  const copies = $('#circulation-copies'), loans = $('#circulation-loans');
+  copies.textContent = 'Loading available copies…';
+  const result = await request(`circulation?offset=${offset}&loanOffset=${loanOffset}&limit=${size}`).catch((error) => {
+    copies.textContent = 'Available copies could not be loaded.';
+    throw error;
+  });
+  renderPage(copies, result.copies, (next) => circulation(next, loanOffset), (copy) => {
+    const button = node('button', 'Check out');
+    button.setAttribute('aria-label', `Check out copy ${copy.BookCopyID}`);
+    button.addEventListener('click', run(async () => {
+      button.disabled = true;
+      try {
+        const data = await request('checkout', {copy: copy.BookCopyID, library: copy.CurrentLibraryID});
+        await circulation(0);
+        await dashboard();
+        notice(`Checkout saved as loan ${data.LoanID}.`);
+      } finally { button.disabled = false; }
+    }));
+    return button;
+  });
+  renderPage(loans, result.loans, (next) => circulation(offset, next), (loan) => {
+    const form = node('form'); form.className = 'return-form';
+    const select = node('select');
+    select.setAttribute('aria-label', `Return library for loan ${loan.LoanID}`);
+    for (const library of result.libraries) {
+      const option = node('option', library.LibraryName);
+      option.value = library.LibraryID;
+      option.selected = library.LibraryID === loan.CheckoutLibraryID;
+      select.append(option);
+    }
+    const button = node('button', 'Return');
+    button.setAttribute('aria-label', `Return loan ${loan.LoanID}`);
+    form.append(select, button);
+    form.addEventListener('submit', run(async () => {
+      button.disabled = true;
+      try {
+        await request('return', {loan: loan.LoanID, library: Number(select.value)});
+        await circulation(offset);
+        await dashboard();
+        notice(`Return saved for loan ${loan.LoanID}.`);
+      } finally { button.disabled = false; }
+    }));
+    return form;
+  });
+}
+$('#load-circulation').addEventListener('click', run(() => circulation(0)));
+
 function fieldInput(field) {
   const label = node('label', field.Label), input = node(field.FieldType === 'select' ? 'select' : 'input');
   input.name = field.FieldCode;
@@ -164,11 +233,20 @@ async function workflow(id) {
     const form = node('form'); form.className = 'fields'; form.setAttribute('aria-label', action.ActionLabel);
     for (const field of action.fields) form.append(fieldInput(field));
     const submit = node('button', action.ActionLabel); submit.className = 'primary'; form.append(submit);
+    let retryPayload = '', retryKey;
     form.addEventListener('submit', run(async () => {
       const data = new FormData(form), fields = {};
       for (const field of action.fields) {
         const value = data.get(field.FieldCode);
         if (value !== '') fields[field.FieldCode] = field.FieldType === 'integer' ? Number(value) : value;
+      }
+      if (!id) {
+        const payload = JSON.stringify(fields);
+        if (payload !== retryPayload) {
+          retryPayload = payload;
+          retryKey = crypto.randomUUID();
+        }
+        fields._requestKey = retryKey;
       }
       submit.disabled = true;
       try {

@@ -39,6 +39,11 @@ label { display: grid; gap: .22rem; font-size: .9rem; font-weight: 650; }
 table { width: 100%; border-collapse: collapse; font-size: .875rem; text-align: left; }
 #audit-table table { min-width: 67rem; }
 #audit-table td:nth-child(3) { white-space: nowrap; }
+.return-form { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-width: 12rem; }
+.return-form select { width: auto; max-width: 16rem; }
+#circulation .grid table { min-width: 39rem; }
+#circulation .grid td { overflow-wrap: break-word; }
+#review-attempts { margin-bottom: .9rem; }
 td, th { padding: .55rem .65rem; vertical-align: top; border-bottom: 1px solid #dce6de; }
 th { color: var(--ink); background: #edf4ef; white-space: nowrap; }
 td { overflow-wrap: anywhere; }
