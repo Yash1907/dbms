@@ -26,7 +26,24 @@ PAGES = [
         ("Library","Donation","1 : 0..N"),("Donation","DonationReceipt","1 : 0..1"),("Donation","DonationItem","1 : 1"),
         ("BookCategory","BookTitle","1 : 0..N"),("BookTitle","BookCopy","1 : 0..N"),("DonationItem","BookCopy","1 : 0..N"),
         ("BookCopy","Loan","1 : 0..N"),("BookCopy","InventoryAdjustment","1 : 0..N"),
-    ], "DonationReceipt shares Donation's identity. Every decided donation has exactly one receipt."),
+    ], "DonationReceipt shares Donation's PK/FK. Submitted: zero receipts. Decided: exactly one."),
+    ("Operational foreign keys by role", {
+        "UserAccount": (45,150,"PK UserID"),
+        "Library": (735,150,"PK LibraryID"),
+        "Donation": (390,125,"PK DonationID|Donor required; decision actor optional|Receiving library required"),
+        "Loan": (390,290,"PK LoanID|Patron and checkout required|Return actor and library optional"),
+        "BookCopy": (390,455,"PK BookCopyID|Registered-by user required|Current library and donation source optional"),
+        "DonationItem": (735,470,"PK DonationItemID"),
+        "Visit": (390,620,"PK VisitID|Patron, recorder and library required"),
+        "InventoryAdjustment": (390,785,"PK AdjustmentID|Director and copy required|Previous/new library optional"),
+    }, [
+        ("UserAccount","Donation","donor / decision actor"),("Library","Donation","receiving library"),
+        ("UserAccount","Loan","patron / checkout actor / return actor"),("Library","Loan","checkout / return"),
+        ("UserAccount","BookCopy","registered by"),("Library","BookCopy","current location"),
+        ("DonationItem","BookCopy","optional donation source"),("BookCopy","Loan","loaned copy"),
+        ("UserAccount","Visit","patron / recorder"),("Library","Visit","visited library"),
+        ("UserAccount","InventoryAdjustment","director"),("Library","InventoryAdjustment","previous / new"),
+    ], "Physical foreign-key roles. Required and optional refer to the child row."),
     ("Operational workflow and audit", {
         "DonationTransition": (35,110,"PK FromState, ActionCode|FK RoleCode, ToState, QuantityRule"),
         "TransitionField": (345,110,"PK FromState, ActionCode, FieldCode|FK IndicatorCode, FieldType"),
@@ -45,12 +62,31 @@ PAGES = [
         ("DonationItemHistory","final_donation_audit","quantity"),("DonationReceiptHistory","final_donation_audit","receipt"),
         ("RejectedOperation","final_donation_audit","failed attempt"),
     ], "Each history mirrors the core table's columns and adds actor, operation and validity metadata."),
+    ("Temporal coverage and deployment", {
+        "LibraryHistory": (35,110,"PK VersionID|Library lifecycle"),
+        "VisitHistory": (345,110,"PK VersionID|Immutable visit snapshot"),
+        "InventoryAdjustmentHistory": (650,110,"PK VersionID|Immutable reconciliation snapshot"),
+        "BookTitleHistory": (35,255,"PK VersionID|Catalog snapshot"),
+        "UserAccountHistory": (345,255,"PK VersionID|Restricted identity snapshot"),
+        "UserRoleHistory": (650,255,"PK VersionID|Role assignment / revocation"),
+        "DirectorLibraryHistory": (35,400,"PK VersionID|Library assignment / revocation"),
+        "SessionIdentityHistory": (345,400,"PK VersionID|Provisioned identity mapping"),
+        "SourceIdentity": (650,400,"PK SingletonID|Immutable source UUID by deployment"),
+        "BuildRelease": (35,565,"PK Version|GitSHA, ManifestSHA, Status"),
+        "MigrationJournal": (345,565,"PK StepName|StepSHA, Status, AppliedAt"),
+        "ObjectVersion": (650,565,"PK ReleaseVersion, ObjectKey|DefinitionSHA"),
+        "DonationRequest": (35,725,"PK PersonID, RequestKey|PayloadSHA, FK DonationID"),
+    }, [
+        ("BuildRelease","MigrationJournal","execution lineage"),("MigrationJournal","ObjectVersion","verification evidence"),
+    ], "Operational histories preserve row versions. Deployment objects record migration and definition checksums."),
     ("Warehouse and reporting", {
         "ODS WarehouseChange": (35,160,"PK ChangeID|EventAt, LibraryID, EventType|EntityID, Quantity"),
         "ODS Library": (35,390,"PK LibraryID|LibraryName, City"),
         "Warehouse fact_activity": (345,160,"PK change_id|event_at, library_id, event_type|entity_id, quantity"),
         "Warehouse dim_library": (345,390,"PK library_id|library_name, region"),
-        "Warehouse load_checkpoint": (345,620,"PK singleton|last_id"),
+        "Warehouse load_checkpoint": (345,620,"PK singleton|last_id, source_id"),
+        "Warehouse warehouse_version": (35,620,"PK version|definition_sha"),
+        "Reporting reporting_version": (685,620,"PK version|definition_sha"),
         "Reporting quarterly_library_activity": (685,265,"quarter_start, library_id, region|Checkouts, returns, visits|Offered, decided, accepted copies"),
     }, [
         ("ODS WarehouseChange","Warehouse fact_activity","incremental sweep"),
@@ -85,8 +121,12 @@ def drawio():
             if caption.startswith("1 :"):
                 a="ERmandOne"
                 b="ERzeroToMany" if caption.endswith("N") else "ERzeroToOne" if "0..1" in caption else "ERmandOne"
+            edge_label = caption
+            if target == "DonationReceipt":
+                edge_label = "1 : 0..1 (identifying)"
             cell=SubElement(cells,"mxCell",id=f"edge-{count}",value=caption,source=source,target=target,edge="1",parent="1",
                             style=f"edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow={a};endArrow={b};labelBackgroundColor=#ffffff;strokeColor=#41665b;")
+            cell.set("value",edge_label)
             SubElement(cell,"mxGeometry",relative="1",attrib={"as":"geometry"})
     indent(root)
     ElementTree(root).write(HERE / "KOHA-Lite_Final_ERD.drawio",encoding="utf-8",xml_declaration=True)

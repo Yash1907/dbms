@@ -9,9 +9,10 @@ import os
 from pathlib import Path
 from statistics import median
 import tempfile
-from time import perf_counter
+from time import perf_counter, sleep
 from zoneinfo import ZoneInfo
 from uuid import uuid4
+from mysql.connector import Error
 
 from .app import app, query
 from .build import connect, demo_password
@@ -129,15 +130,23 @@ def service_metrics(day):
 
 
 def concurrent_offers():
-    def submit(_):
+    def submit(index):
         with connect("koha_final_donor", demo_password("donor")) as donor:
             payload = json.dumps({"library": 1, "title": 5, "quantity": 1, "_requestKey": str(uuid4())})
             start = perf_counter()
-            query(donor, "CALL final_donation(NULL,'SUBMIT',%s)", (payload,))
-            return round((perf_counter() - start) * 1000, 3)
+            for attempt in range(6):
+                try:
+                    query(donor, "CALL final_donation(NULL,'SUBMIT',%s)", (payload,))
+                    return round((perf_counter() - start) * 1000, 3), attempt
+                except Error as error:
+                    if error.errno not in (1205, 1213) or attempt == 5:
+                        raise
+                    sleep(.025 * (attempt + 1) + .008 * index)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        samples = list(pool.map(submit, range(12)))
-    return {"workers": 4, "operations": len(samples), "median_ms": median(samples), "max_ms": max(samples), "samples_ms": samples}
+        runs = list(pool.map(submit, range(12)))
+    samples, retries = zip(*runs)
+    return {"workers": 4, "operations": len(samples), "retries": sum(retries),
+            "median_ms": median(samples), "max_ms": max(samples), "samples_ms": samples}
 
 
 def main():

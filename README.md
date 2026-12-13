@@ -1,6 +1,6 @@
 # KOHA-Lite database project
 
-The [final project guide](final_project/README.md) covers release `v2.0.0`, the operational GUI, audit history, and intraday warehouse and reporting. The remaining setup instructions on this page apply to the October midterm release.
+The [final project guide](final_project/README.md) covers release `v2.1.0`, the operational GUI, audit history, and intraday warehouse and reporting. The remaining setup instructions on this page apply to the October midterm release.
 
 KOHA-Lite is a MySQL 8 database for tracking books across participating Little Free Libraries. It records individual book copies, checkouts, returns, donations, visits, director assignments, inventory fixes, reports, and audit history. [Watch the midterm demo](https://youtu.be/ZkD1lQ0C_84).
 

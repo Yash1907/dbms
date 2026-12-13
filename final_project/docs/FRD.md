@@ -2,7 +2,7 @@
 
 KOHA-Lite coordinates circulation and donations for participating New Jersey Little Free Libraries. Directors need daily activity, access to records for their assigned libraries, and a record of who changed a donation. Donors submit offers and review their own decisions. Patrons see their own circulation. Analysts pull quarterly regional activity from a separate reporting database.
 
-The final release builds a fresh operational store under `koha_lite_final`. The October build is available under `v1.0.0` for the original `koha_lite` database. The final application covers daily operations, donation decisions and audit lookup. Existing circulation and visit logic remains in the ODS. Purchases, revenue, profit, and Power BI deployment are outside scope because this library network lends and accepts books for free.
+The final release installs or upgrades `koha_lite_final`. The October build is available under `v1.0.0` for the original `koha_lite` database. The application covers daily operations, donation decisions, circulation and audit lookup. Visit and inventory reconciliation logic remains in the ODS. Purchases and financial reporting are outside scope because the libraries lend and accept books for free. Reporting clients can query the separate reporting database.
 
 | ID | Requirement | Acceptance condition |
 |---|---|---|
@@ -18,5 +18,7 @@ The final release builds a fresh operational store under `koha_lite_final`. The 
 | FR-F10 | Operation errors shall distinguish fixable user or retry warnings from critical backend failures. | Invalid input and stale decisions show a recoverable warning. An unavailable database yields a critical service response. |
 | FR-F11 | The build shall verify an exact release tag and expected commit, check the manifest, log installation, and verify an existing installation without duplicating rows. | Build a fresh ODS, rerun the same release, and reject mismatched Git or incomplete builds. |
 | FR-F12 | The project shall include scaled sample data and measured query plans. | Generate 100,000 synthetic loans and capture pre-load and post-load MySQL query plans, row counts, and sample timings. |
+| FR-F13 | A signed-in patron shall be able to check out and return a copy in the GUI. | Check out an available copy, return it at a different library, and confirm that a repeated return is refused. |
+| FR-F14 | An upgrade shall retain populated operational and warehouse state. | Interrupt a populated upgrade, resume it and verify original rows and facts. Confirm that a changed migration checksum or installed definition is refused. |
 
 All stored activity timestamps are UTC. Dashboard days and report quarters use America/New_York. Region means the participating library’s city. For an accepted donation, the quantity is the number taken into inventory. For rejection it is zero. A donation cannot be edited or decided again through the workflow after a terminal decision.

@@ -64,6 +64,8 @@ def render(source, destination):
             story.extend((KeepTogether([table]) if len(rows) <= 5 else table, Spacer(1, 12)))
         elif line.startswith("## "):
             story.append(Paragraph(markup(line[3:]), HEADING))
+        elif line.startswith("### "):
+            story.append(Paragraph(markup(line[4:]), HEADING))
         elif line.startswith("# "):
             story.append(Paragraph(markup(line[2:]), TITLE))
         else:

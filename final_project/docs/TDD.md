@@ -2,7 +2,7 @@
 
 ## Data flow
 
-The browser uses a local Flask service. The service connects using the operator’s provisioned MySQL account and reads scoped ODS views. The ETL account separately reads committed activity and library dimensions. A scheduled Python sweep appends activity to a persistent DuckDB warehouse and refreshes a quarterly table in a second DuckDB file. Reporting clients connect directly to the second file.
+The browser uses a local Flask service. It connects using the operator's provisioned MySQL account and reads scoped ODS views. Patron checkout and return resolve the person from that session. The ETL account separately reads committed activity and library dimensions. A scheduled Python sweep appends activity to a persistent DuckDB warehouse and refreshes a quarterly table in a second DuckDB file. Reporting clients connect directly to the second file.
 
 ## Donation rule and cardinalities
 
@@ -20,7 +20,7 @@ The browser uses a local Flask service. The service connects using the operator�
 
 ## Temporal audit and failed attempts
 
-The build reads each audited table’s columns from `information_schema` and generates same-column snapshots for `Donation`, `DonationItem`, `DonationReceipt`, `BookCopy` and `Loan`. Triggers append a row on inserts and mutable-table updates. Each snapshot captures the timestamp, session login, system and person. Version views expose `[ValidFrom, ValidTo)` by finding the next version. For rapid updates with identical timestamps, `VersionID` orders the versions. Operational deletion is blocked for these entities. History and rejection rows also reject UPDATE and DELETE.
+The history generator reads the audited tables' definitions from `information_schema`. Triggers append same-column versions with a timestamp, session login, system and person. Version views derive the end of a version from the next record. VersionID orders records with identical timestamps. History and rejection rows reject UPDATE and DELETE. The complete table inventory appears below.
 
 The `final_donation_audit` view combines state, quantity, receipt and failed-attempt events and exposes the values relevant to the grid. A director’s decision to reject is a successful transition to `REJECTED` with a mandatory reason. A failing call entering `final_donation` instead rolls back, starts a separate transaction to record the attempted action, reason, identities and available prior state, commits the failure record, and returns an error. Login refusals, errors before the routine starts, killed sessions and an unavailable server cannot write through this handler. Treat those as service or database log concerns. The earlier generic audit remains for legacy circulation code, while the final donation screen reads the temporal views.
 
@@ -32,13 +32,35 @@ ODS triggers allocate outbox IDs using a transaction-locked sequence, so a sweep
 
 ## Build and error handling
 
-The installation verifies `v2.0.0` against an externally supplied SHA and the current checkout, validates the ordered manifest, and records the Git SHA, version, digest and status in `BuildRelease`. `warehouse_version` records the warehouse schema release. Application SQL objects are versioned with the release and manifest rather than separately numbered copies of routine names. Successful reruns verify the installed object set and create no additional seed rows. MySQL DDL commits independently. A partially installed schema is detected and requires recovery on an isolated instance before retry. The build and analytical evidence include real results in `evidence/`.
+The installer verifies the exact tagged release against an externally supplied SHA and the current checkout. The ordered manifest and build ledger record the release, commit, digest and status. Object fingerprints detect changes during repeat verification. MySQL DDL commits independently, so deployment pauses writes during migration. The evidence directory carries captured build, test and performance results.
 
 | Class | Examples | Caller action |
 |---|---|---|
 | Warning · input or access | `31002` invalid fields, `31001` forbidden | Correct inputs or sign in with the entitled account. |
 | Warning · retry | `31003` stale state, MySQL lock timeout or deadlock | Refresh state and retry if the action is still valid. |
 | Critical | Unexpected SQL faults, lost database connection | Stop that operation and check service/database logs. |
+
+## Release 2.1 hardening
+
+The generated temporal set covers Donation, DonationItem, DonationReceipt, BookCopy, Loan, Library, Visit, InventoryAdjustment, BookTitle, UserAccount, UserRole, DirectorLibrary, and SessionIdentity. Mutable core rows keep insert and update snapshots. Access revocations also keep delete snapshots. Receipts, visits, and adjustments keep insert snapshots and reject direct edits. A backfilled row is labeled BASELINE and attributed to deployment. Later edits capture the session login, mapped person and system. Changes made before history existed cannot be reconstructed. Account history is restricted to database administrators.
+
+BusinessRole, BookCategory, DonationTransition, TransitionField, Indicator, and IndicatorValue are reference and workflow definitions. The installer fingerprints their data. AuditEvent, RejectedOperation, WarehouseChange, ChangeSequence, SourceIdentity, DonationRequest, BuildRelease, MigrationJournal, and ObjectVersion are infrastructure. Audit events and outbox rows are append-only, while sequence and deployment rows keep their own state.
+
+The donation query shows only substantive changes to state, reason, quantity and title, plus receipts and failed attempts. A dedicated auditor can browse failed attempts with no valid donation ID. New attempt rows retain failure context without raw submitted field values. The migrated release uses the session-bound donation routine as its sole application write path, records retry tokens, and checks one receipt and the expected copy count for every terminal decision.
+
+| Actor | Allowed operations | Boundary |
+|---|---|---|
+| Donor | Submit offers, see own decisions and history | No unowned history or director decisions |
+| Director | Decide and audit within assigned libraries | No contact information or base-table writes |
+| Patron | See personal loans, check out and return copies | No asserted actor ID or other patrons' history |
+| Auditor | Browse the audit grid and failed attempts | No raw attempts, contact details or business writes |
+| ETL | Read outbox, source UUID and selected library columns | No writes or human identity |
+| Definer | Schema reads with table-scoped writes and scoped execute and trigger privileges | Login locked |
+| Deployer | Install, inspect and migrate the release | Credentials are never used by the web app |
+
+MigrationJournal records each migration checksum and completion status. ObjectVersion fingerprints installed SQL objects, grants, default roles and reference rows. The build checks those fingerprints when repeated. Stop writers during an upgrade. A stopped migration can resume with the same inputs. An incomplete bootstrap must be recovered from a backup or in a new isolated instance.
+
+The warehouse checks every batch ID and binds its checkpoint to the source UUID. When adopting a 2.0 warehouse, it compares existing facts to the ODS first. The old fixture's missing accepted quantity is corrected with an additive outbox event. The existing fact and the migration checkpoint are preserved. Warehouse and reporting record separate definition checksums. The scale harness measures concurrent submissions and counts lock retries. Retries reuse the original request key.
 
 ## Traceability
 
@@ -56,3 +78,5 @@ The installation verifies `v2.0.0` against an externally supplied SHA and the cu
 | FR-F10 | routine error codes and service classification | T07, integration and manual outage check |
 | FR-F11 | `build.py`, manifest and `BuildRelease` | T08, release build verification |
 | FR-F12 | `scale.py` and `EXPLAIN ANALYZE` | T09, scaled plans |
+| FR-F13 | Circulation screen, scoped reads and session-bound checkout and return routines | T05, browser and integration |
+| FR-F14 | Migration journal, object fingerprints, source binding | T08 and T06, populated upgrade |
