@@ -1,0 +1,16 @@
+quarter_start,region,checkouts,returns,visits,donations_offered,donations_decided,accepted_copies
+2025-10-01,Highland Park,1200,1200,0,0,0,0
+2025-10-01,New Brunswick,1200,1201,0,0,0,0
+2025-10-01,Piscataway,1201,1200,0,0,0,0
+2026-01-01,Highland Park,8318,8318,0,0,0,0
+2026-01-01,New Brunswick,8318,8317,0,0,0,0
+2026-01-01,Piscataway,8317,8318,0,0,0,0
+2026-04-01,Highland Park,8433,8433,0,0,0,0
+2026-04-01,New Brunswick,8432,8432,0,0,0,0
+2026-04-01,Piscataway,8433,8433,0,0,0,0
+2026-07-01,Highland Park,8526,8526,0,0,0,0
+2026-07-01,New Brunswick,8528,8528,2,0,0,0
+2026-07-01,Piscataway,8525,8524,0,0,0,0
+2026-10-01,Highland Park,6859,6858,0,40,0,0
+2026-10-01,New Brunswick,6858,6857,1,61,5,9
+2026-10-01,Piscataway,6857,6859,0,41,0,0

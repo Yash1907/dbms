@@ -1,0 +1,3 @@
+PASS T04 metadata-only label change rendered in the browser; generated partial form saved 2 of 3 and its audit history loaded.
+PASS T05 browser requested offset 12 and received at most 12 rows; patron checked out and returned a copy.
+PASS T03 independent auditor could open the paged failed-attempts grid.
