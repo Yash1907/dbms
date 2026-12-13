@@ -1,0 +1,22 @@
+# KOHA-Lite Final · Functional Requirements
+
+KOHA-Lite coordinates circulation and donations for participating New Jersey Little Free Libraries. Directors need daily activity, access to records for their assigned libraries, and a record of who changed a donation. Donors submit offers and review their own decisions. Patrons see their own circulation. Analysts pull quarterly regional activity from a separate reporting database.
+
+The final release builds a fresh operational store under `koha_lite_final`. The October build is available under `v1.0.0` for the original `koha_lite` database. The final application covers daily operations, donation decisions and audit lookup. Existing circulation and visit logic remains in the ODS. Purchases, revenue, profit, and Power BI deployment are outside scope because this library network lends and accepts books for free.
+
+| ID | Requirement | Acceptance condition |
+|---|---|---|
+| FR-F01 | A signed-in operator shall see daily checkout, return, visit, donation offer and donation decision counts for records they are entitled to see. | Select an Eastern calendar date and reconcile each count to its drill-down records. |
+| FR-F02 | Operational and audit grids shall request individual pages from the server. | The initial page displays up to 12 rows. “Next” requests a new offset. The API accepts at most 25 rows per page. |
+| FR-F03 | An active donor shall offer 1–100 copies of one title to an active library. An assigned director shall accept all, accept some, or reject the offer with a reason. | Offer three, accept two, and check that two physical copies link to the donation item. Reject a second offer with a reason and verify zero registered copies. |
+| FR-F04 | Transition, input and allowed-value metadata shall determine which workflow controls are presented and how submitted values are checked. | Change an indicator label or reason value and observe it in the screen without frontend changes. An out-of-range quantity and an unknown reason shall be rejected by the ODS. |
+| FR-F05 | Each donation decision shall create one receipt identified by its owning donation. | A submitted donation has zero receipts. A terminal decision has exactly one receipt. The schema prevents a duplicate or orphan receipt. |
+| FR-F06 | The ODS shall preserve versions of core business rows with actor and validity information. A user shall be able to query donation history by ID. | The view shows the submission, decision, quantity and receipt. The rejected state includes its reason. Tampering with historical rows is refused. |
+| FR-F07 | An invalid donation attempt reaching the workflow shall roll back business work while recording the failure separately. | Invalid or stale decisions leave current state and inventory intact, while a mapped director can find the failure in the audit grid. |
+| FR-F08 | The ODS shall resolve business identity from the authenticated database session and limit access by ownership or library assignment. | A patron cannot read another patron’s loan or update a table directly. A director cannot decide an offer outside their assignments. |
+| FR-F09 | The warehouse shall capture committed ODS changes incrementally during the day and make regional quarterly aggregates available to reporting clients. | An initial sweep loads existing events. A later sweep loads a new offer. A replay loads zero new rows. Queries against the report database show checkouts, returns, visits, decisions and accepted copies. |
+| FR-F10 | Operation errors shall distinguish fixable user or retry warnings from critical backend failures. | Invalid input and stale decisions show a recoverable warning. An unavailable database yields a critical service response. |
+| FR-F11 | The build shall verify an exact release tag and expected commit, check the manifest, log installation, and verify an existing installation without duplicating rows. | Build a fresh ODS, rerun the same release, and reject mismatched Git or incomplete builds. |
+| FR-F12 | The project shall include scaled sample data and measured query plans. | Generate 100,000 synthetic loans and capture pre-load and post-load MySQL query plans, row counts, and sample timings. |
+
+All stored activity timestamps are UTC. Dashboard days and report quarters use America/New_York. Region means the participating library’s city. For an accepted donation, the quantity is the number taken into inventory. For rejection it is zero. A donation cannot be edited or decided again through the workflow after a terminal decision.

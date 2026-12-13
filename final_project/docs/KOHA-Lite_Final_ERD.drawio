@@ -1,0 +1,219 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Operational data store">
+    <mxGraphModel page="1" pageWidth="1000" pageHeight="930">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="Operational data store" style="text;fontSize=24;fontStyle=1;align=left;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="20" width="920" height="34" />
+        </mxCell>
+        <mxCell id="note" value="DonationReceipt shares Donation's identity. Every decided donation has exactly one receipt." style="text;fontSize=13;align=left;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="52" width="920" height="30" />
+        </mxCell>
+        <mxCell id="UserAccount" value="&lt;b&gt;UserAccount&lt;/b&gt;&lt;br&gt;PK UserID&lt;br&gt;DisplayName, Email" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="100" width="220" height="90" />
+        </mxCell>
+        <mxCell id="UserRole" value="&lt;b&gt;UserRole&lt;/b&gt;&lt;br&gt;PK/FK UserID, RoleCode" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="260" width="220" height="90" />
+        </mxCell>
+        <mxCell id="BusinessRole" value="&lt;b&gt;BusinessRole&lt;/b&gt;&lt;br&gt;PK RoleCode" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="420" width="220" height="90" />
+        </mxCell>
+        <mxCell id="SessionIdentity" value="&lt;b&gt;SessionIdentity&lt;/b&gt;&lt;br&gt;PK LoginName&lt;br&gt;SystemID, FK PersonID" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="250" y="100" width="220" height="90" />
+        </mxCell>
+        <mxCell id="DirectorLibrary" value="&lt;b&gt;DirectorLibrary&lt;/b&gt;&lt;br&gt;PK/FK UserID, LibraryID" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="250" y="260" width="220" height="90" />
+        </mxCell>
+        <mxCell id="Library" value="&lt;b&gt;Library&lt;/b&gt;&lt;br&gt;PK LibraryID&lt;br&gt;Name, City, Status" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="475" y="100" width="220" height="90" />
+        </mxCell>
+        <mxCell id="Donation" value="&lt;b&gt;Donation&lt;/b&gt;&lt;br&gt;PK DonationID&lt;br&gt;FK DonorUserID, LibraryID&lt;br&gt;DonationStatus, DecisionNote" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="475" y="260" width="220" height="90" />
+        </mxCell>
+        <mxCell id="DonationReceipt" value="&lt;b&gt;DonationReceipt&lt;/b&gt;&lt;br&gt;PK/FK DonationID&lt;br&gt;IssuedAt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="765" y="260" width="220" height="90" />
+        </mxCell>
+        <mxCell id="DonationItem" value="&lt;b&gt;DonationItem&lt;/b&gt;&lt;br&gt;PK DonationItemID&lt;br&gt;UQ/FK DonationID, FK BookTitleID&lt;br&gt;OfferedQuantity, AcceptedQuantity" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="475" y="435" width="220" height="90" />
+        </mxCell>
+        <mxCell id="BookTitle" value="&lt;b&gt;BookTitle&lt;/b&gt;&lt;br&gt;PK BookTitleID&lt;br&gt;FK CategoryID" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="595" width="220" height="90" />
+        </mxCell>
+        <mxCell id="BookCategory" value="&lt;b&gt;BookCategory&lt;/b&gt;&lt;br&gt;PK CategoryID" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="775" width="220" height="90" />
+        </mxCell>
+        <mxCell id="BookCopy" value="&lt;b&gt;BookCopy&lt;/b&gt;&lt;br&gt;PK BookCopyID&lt;br&gt;FK BookTitleID, DonationItemID&lt;br&gt;FK CurrentLibraryID, CopyStatus" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="475" y="610" width="220" height="90" />
+        </mxCell>
+        <mxCell id="Loan" value="&lt;b&gt;Loan&lt;/b&gt;&lt;br&gt;PK LoanID&lt;br&gt;FK BookCopyID, PatronUserID&lt;br&gt;UQ generated ActiveBookCopyID" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="735" y="610" width="220" height="90" />
+        </mxCell>
+        <mxCell id="Visit" value="&lt;b&gt;Visit&lt;/b&gt;&lt;br&gt;PK VisitID&lt;br&gt;FK PatronUserID, LibraryID" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="735" y="100" width="220" height="90" />
+        </mxCell>
+        <mxCell id="InventoryAdjustment" value="&lt;b&gt;InventoryAdjustment&lt;/b&gt;&lt;br&gt;PK AdjustmentID&lt;br&gt;FK BookCopyID, DirectorUserID" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="735" y="775" width="220" height="90" />
+        </mxCell>
+        <mxCell id="edge-0" value="1 : 0..N" source="UserAccount" target="SessionIdentity" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-1" value="1 : 0..N" source="UserAccount" target="UserRole" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-2" value="1 : 0..N" source="BusinessRole" target="UserRole" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-3" value="1 : 0..N" source="UserAccount" target="DirectorLibrary" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-4" value="1 : 0..N" source="Library" target="DirectorLibrary" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-5" value="1 : 0..N" source="Library" target="Visit" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-6" value="1 : 0..N" source="Library" target="Donation" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-7" value="1 : 0..1" source="Donation" target="DonationReceipt" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToOne;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-8" value="1 : 1" source="Donation" target="DonationItem" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERmandOne;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-9" value="1 : 0..N" source="BookCategory" target="BookTitle" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-10" value="1 : 0..N" source="BookTitle" target="BookCopy" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-11" value="1 : 0..N" source="DonationItem" target="BookCopy" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-12" value="1 : 0..N" source="BookCopy" target="Loan" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-13" value="1 : 0..N" source="BookCopy" target="InventoryAdjustment" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Operational workflow and audit">
+    <mxGraphModel page="1" pageWidth="1000" pageHeight="930">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="Operational workflow and audit" style="text;fontSize=24;fontStyle=1;align=left;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="20" width="920" height="34" />
+        </mxCell>
+        <mxCell id="note" value="Each history mirrors the core table's columns and adds actor, operation and validity metadata." style="text;fontSize=13;align=left;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="52" width="920" height="30" />
+        </mxCell>
+        <mxCell id="DonationTransition" value="&lt;b&gt;DonationTransition&lt;/b&gt;&lt;br&gt;PK FromState, ActionCode&lt;br&gt;FK RoleCode, ToState, QuantityRule" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="110" width="220" height="90" />
+        </mxCell>
+        <mxCell id="TransitionField" value="&lt;b&gt;TransitionField&lt;/b&gt;&lt;br&gt;PK FromState, ActionCode, FieldCode&lt;br&gt;FK IndicatorCode, FieldType" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="345" y="110" width="220" height="90" />
+        </mxCell>
+        <mxCell id="Indicator" value="&lt;b&gt;Indicator&lt;/b&gt;&lt;br&gt;PK IndicatorCode&lt;br&gt;Pattern, bounds" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="650" y="110" width="220" height="90" />
+        </mxCell>
+        <mxCell id="IndicatorValue" value="&lt;b&gt;IndicatorValue&lt;/b&gt;&lt;br&gt;PK/FK IndicatorCode, ValueCode&lt;br&gt;Label, DisplayOrder" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="650" y="260" width="220" height="90" />
+        </mxCell>
+        <mxCell id="DonationHistory" value="&lt;b&gt;DonationHistory&lt;/b&gt;&lt;br&gt;PK VersionID&lt;br&gt;Donation snapshot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="390" width="220" height="90" />
+        </mxCell>
+        <mxCell id="DonationItemHistory" value="&lt;b&gt;DonationItemHistory&lt;/b&gt;&lt;br&gt;PK VersionID&lt;br&gt;DonationItem snapshot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="345" y="390" width="220" height="90" />
+        </mxCell>
+        <mxCell id="DonationReceiptHistory" value="&lt;b&gt;DonationReceiptHistory&lt;/b&gt;&lt;br&gt;PK VersionID&lt;br&gt;DonationReceipt snapshot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="650" y="390" width="220" height="90" />
+        </mxCell>
+        <mxCell id="RejectedOperation" value="&lt;b&gt;RejectedOperation&lt;/b&gt;&lt;br&gt;PK AttemptID&lt;br&gt;DonationID, actor, reason" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="565" width="220" height="90" />
+        </mxCell>
+        <mxCell id="final_donation_audit" value="&lt;b&gt;final_donation_audit&lt;/b&gt;&lt;br&gt;VIEW: state, quantity, receipt, attempts&lt;br&gt;Who, when, before and after" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="345" y="565" width="220" height="90" />
+        </mxCell>
+        <mxCell id="BookCopyHistory" value="&lt;b&gt;BookCopyHistory&lt;/b&gt;&lt;br&gt;PK VersionID&lt;br&gt;BookCopy snapshot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="345" y="735" width="220" height="90" />
+        </mxCell>
+        <mxCell id="LoanHistory" value="&lt;b&gt;LoanHistory&lt;/b&gt;&lt;br&gt;PK VersionID&lt;br&gt;Loan snapshot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="650" y="735" width="220" height="90" />
+        </mxCell>
+        <mxCell id="edge-0" value="1 : 0..N" source="DonationTransition" target="TransitionField" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-1" value="1 : 0..N" source="Indicator" target="TransitionField" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-2" value="1 : 0..N" source="Indicator" target="IndicatorValue" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-3" value="state" source="DonationHistory" target="final_donation_audit" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=none;endArrow=block;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-4" value="quantity" source="DonationItemHistory" target="final_donation_audit" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=none;endArrow=block;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-5" value="receipt" source="DonationReceiptHistory" target="final_donation_audit" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=none;endArrow=block;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-6" value="failed attempt" source="RejectedOperation" target="final_donation_audit" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=none;endArrow=block;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Warehouse and reporting">
+    <mxGraphModel page="1" pageWidth="1000" pageHeight="930">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="Warehouse and reporting" style="text;fontSize=24;fontStyle=1;align=left;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="20" width="920" height="34" />
+        </mxCell>
+        <mxCell id="note" value="ODS in MySQL 8. Warehouse and reporting are separate DuckDB database files." style="text;fontSize=13;align=left;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="52" width="920" height="30" />
+        </mxCell>
+        <mxCell id="ODS WarehouseChange" value="&lt;b&gt;ODS WarehouseChange&lt;/b&gt;&lt;br&gt;PK ChangeID&lt;br&gt;EventAt, LibraryID, EventType&lt;br&gt;EntityID, Quantity" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="160" width="220" height="90" />
+        </mxCell>
+        <mxCell id="ODS Library" value="&lt;b&gt;ODS Library&lt;/b&gt;&lt;br&gt;PK LibraryID&lt;br&gt;LibraryName, City" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="35" y="390" width="220" height="90" />
+        </mxCell>
+        <mxCell id="Warehouse fact_activity" value="&lt;b&gt;Warehouse fact_activity&lt;/b&gt;&lt;br&gt;PK change_id&lt;br&gt;event_at, library_id, event_type&lt;br&gt;entity_id, quantity" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="345" y="160" width="220" height="90" />
+        </mxCell>
+        <mxCell id="Warehouse dim_library" value="&lt;b&gt;Warehouse dim_library&lt;/b&gt;&lt;br&gt;PK library_id&lt;br&gt;library_name, region" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="345" y="390" width="220" height="90" />
+        </mxCell>
+        <mxCell id="Warehouse load_checkpoint" value="&lt;b&gt;Warehouse load_checkpoint&lt;/b&gt;&lt;br&gt;PK singleton&lt;br&gt;last_id" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="345" y="620" width="220" height="90" />
+        </mxCell>
+        <mxCell id="Reporting quarterly_library_activity" value="&lt;b&gt;Reporting quarterly_library_activity&lt;/b&gt;&lt;br&gt;quarter_start, library_id, region&lt;br&gt;Checkouts, returns, visits&lt;br&gt;Offered, decided, accepted copies" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf5ef;strokeColor=#41665b;align=left;spacing=9;" parent="1" vertex="1">
+          <mxGeometry as="geometry" x="685" y="265" width="220" height="90" />
+        </mxCell>
+        <mxCell id="edge-0" value="incremental sweep" source="ODS WarehouseChange" target="Warehouse fact_activity" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=none;endArrow=block;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-1" value="dimension refresh" source="ODS Library" target="Warehouse dim_library" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=none;endArrow=block;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-2" value="1 : 0..N" source="Warehouse dim_library" target="Warehouse fact_activity" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=ERmandOne;endArrow=ERzeroToMany;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-3" value="quarterly aggregates" source="Warehouse fact_activity" target="Reporting quarterly_library_activity" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=none;endArrow=block;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge-4" value="commit with facts" source="Warehouse fact_activity" target="Warehouse load_checkpoint" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;startArrow=none;endArrow=block;labelBackgroundColor=#ffffff;strokeColor=#41665b;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

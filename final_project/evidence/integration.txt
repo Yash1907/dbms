@@ -1,0 +1,18 @@
+PASS T03 session identity binds to the patron
+PASS T03 patron cannot see another patron’s known loan
+PASS T03 direct DML and legacy self-asserted procedures denied
+PASS T03 director cannot read or decide an unassigned library's donation
+PASS T02 invalid action rolls back and its warning persists
+PASS T01 concurrent decisions commit two copies once
+PASS T01 decision has exactly one owner-keyed receipt
+PASS T02 temporal history captures business rejection and reason
+PASS T02 a rejected offer creates zero copies
+PASS T02 temporal versions are append-only
+PASS T04 workflow API emits fields and numeric limits from metadata
+PASS T04 audit API paginates
+PASS T05 dashboard counts actual ODS decisions by Eastern day
+PASS T05 SQL pages of one row differ
+PASS T07 stale workflow returns a retry warning
+PASS T07 simulated database outage returns a critical response
+PASS T06 warehouse sweep is incremental and replay-safe
+PASS T06 reporting file independently serves a quarterly regional pull

@@ -1,8 +1,12 @@
 """Run an intraday sweep, or query the separate reporting database."""
 
 import argparse
+import csv
+from datetime import datetime
+import json
 import os
 from pathlib import Path
+import sys
 import time
 
 import duckdb
@@ -22,7 +26,8 @@ def sweep(directory, batch_size=5000):
     warehouse_path = directory / "koha_warehouse.duckdb"
     report_path = directory / "koha_reporting.duckdb"
     total = 0
-    with connect("koha_final_etl", os.environ["KOHA_ETL_PASSWORD"]) as source, duckdb.connect(str(warehouse_path)) as warehouse:
+    with (connect("koha_final_etl", os.environ["KOHA_ETL_PASSWORD"]) as source,
+          duckdb.connect(str(warehouse_path), config={"threads": 4}) as warehouse):
         warehouse.execute("""CREATE TABLE IF NOT EXISTS warehouse_version (version VARCHAR PRIMARY KEY);
             INSERT OR IGNORE INTO warehouse_version VALUES ('2.0.0');
             CREATE TABLE IF NOT EXISTS fact_activity (change_id BIGINT PRIMARY KEY, event_at TIMESTAMP NOT NULL,
@@ -50,10 +55,11 @@ def sweep(directory, batch_size=5000):
                 warehouse.begin()
                 try:
                     # Load each bounded MySQL page as one columnar batch, rather than one DuckDB statement per row.
-                    vectors = list(zip(*rows))
+                    batch = json.dumps(rows, default=datetime.isoformat, separators=(",", ":"))
                     warehouse.execute("""INSERT OR IGNORE INTO fact_activity
-                        SELECT unnest(?::BIGINT[]),unnest(?::TIMESTAMP[]),unnest(?::BIGINT[]),
-                               unnest(?::VARCHAR[]),unnest(?::BIGINT[]),unnest(?::INTEGER[])""", [list(v) for v in vectors])
+                        SELECT (value->>0)::BIGINT,(value->>1)::TIMESTAMP,(value->>2)::BIGINT,
+                               value->>3,(value->>4)::BIGINT,(value->>5)::INTEGER
+                        FROM json_each(?::JSON)""", [batch])
                     watermark = rows[-1][0]
                     warehouse.execute("UPDATE load_checkpoint SET last_id=? WHERE singleton", [watermark])
                     warehouse.commit()
@@ -88,7 +94,10 @@ def main():
         parser.error("--seconds must be positive")
     if args.mode == "report":
         with duckdb.connect(str(args.data_dir / "koha_reporting.duckdb"), read_only=True) as report:
-            report.sql(REPORT_SQL).show()
+            result = report.execute(REPORT_SQL)
+            writer = csv.writer(sys.stdout, lineterminator="\n")
+            writer.writerow([field[0] for field in result.description])
+            writer.writerows(result.fetchall())
         return
     while True:
         total, watermark = sweep(args.data_dir)

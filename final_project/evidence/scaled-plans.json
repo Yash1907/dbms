@@ -1,0 +1,90 @@
+{
+  "mysql": "8.0.42",
+  "day_et": "2026-12-13",
+  "loan_rows_before": 3,
+  "synthetic_rows_loaded": 100000,
+  "seed_seconds": 56.754,
+  "loan_rows_after": 100003,
+  "baseline": {
+    "available_catalog": {
+      "rows_returned": 4,
+      "median_client_ms": 0.829,
+      "samples_ms": [
+        1.354,
+        0.871,
+        0.829,
+        0.777,
+        0.696
+      ],
+      "plan_scope": "direct query",
+      "plan": "-> Sort: vw_availablecatalog.Title  (cost=2.6..2.6 rows=0) (actual time=0.154..0.154 rows=4 loops=1)\n    -> Table scan on vw_AvailableCatalog  (cost=2.5..2.5 rows=0) (actual time=0.143..0.143 rows=4 loops=1)\n        -> Materialize  (cost=0..0 rows=0) (actual time=0.142..0.142 rows=4 loops=1)\n            -> Table scan on <temporary>  (actual time=0.132..0.132 rows=4 loops=1)\n                -> Aggregate using temporary table  (actual time=0.131..0.131 rows=4 loops=1)\n                    -> Nested loop inner join  (cost=5.25 rows=8) (actual time=0.0295..0.104 rows=7 loops=1)\n                        -> Nested loop inner join  (cost=2.95 rows=6) (actual time=0.0188..0.0403 rows=6 loops=1)\n                            -> Table scan on bt  (cost=0.85 rows=6) (actual time=0.0112..0.0182 rows=6 loops=1)\n                            -> Single-row index lookup on bc using PRIMARY (CategoryID=bt.CategoryID)  (cost=0.267 rows=1) (actual time=0.00317..0.00325 rows=1 loops=6)\n                        -> Filter: (cp.CopyStatus = 'AVAILABLE')  (cost=0.272 rows=1.33) (actual time=0.00852..0.00995 rows=1.17 loops=6)\n                            -> Covering index lookup on cp using idx_book_copy_library_status_title (CurrentLibraryID=1, CopyStatus='AVAILABLE', BookTitleID=bt.BookTitleID)  (cost=0.272 rows=1.33) (actual time=0.00782..0.0091 rows=1.17 loops=6)"
+    },
+    "daily_drilldown_12_rows_offset_12": {
+      "rows_returned": 0,
+      "median_client_ms": 0.915,
+      "samples_ms": [
+        2.255,
+        0.915,
+        0.738,
+        0.852,
+        0.98
+      ],
+      "plan_scope": "expanded demo director checkout scope",
+      "plan": "-> Limit/Offset: 12/12 row(s)  (cost=1.06 rows=0) (actual time=0.0198..0.0198 rows=0 loops=1)\n    -> Nested loop inner join  (cost=1.06 rows=0.5) (actual time=0.0192..0.0192 rows=0 loops=1)\n        -> Nested loop inner join  (cost=0.885 rows=0.5) (actual time=0.019..0.019 rows=0 loops=1)\n            -> Filter: (l.CheckoutLibraryID in (1,2))  (cost=0.71 rows=0.5) (actual time=0.0185..0.0185 rows=0 loops=1)\n                -> Index range scan on l using ix_checkout_daily over ('2026-12-13 05:00:00.000000' <= CheckoutAt < '2026-12-14 05:00:00.000000') (reverse), with index condition: ((l.CheckoutAt >= TIMESTAMP'2026-12-13 05:00:00') and (l.CheckoutAt < TIMESTAMP'2026-12-14 05:00:00'))  (cost=0.71 rows=1) (actual time=0.0179..0.0179 rows=0 loops=1)\n            -> Single-row index lookup on c using PRIMARY (BookCopyID=l.BookCopyID)  (cost=0.45 rows=1) (never executed)\n        -> Single-row index lookup on t using PRIMARY (BookTitleID=c.BookTitleID)  (cost=0.45 rows=1) (never executed)"
+    },
+    "title_demand": {
+      "rows_returned": 0,
+      "median_client_ms": 0.788,
+      "samples_ms": [
+        0.79,
+        0.685,
+        0.734,
+        0.851,
+        0.788
+      ],
+      "plan_scope": "direct query",
+      "plan": "-> Sort: patrons DESC  (actual time=0.0184..0.0184 rows=0 loops=1)\n    -> Stream results  (actual time=0.0171..0.0171 rows=0 loops=1)\n        -> Group aggregate: count(distinct loan.PatronUserID), count(0)  (actual time=0.0166..0.0166 rows=0 loops=1)\n            -> Sort: cp.BookTitleID  (actual time=0.016..0.016 rows=0 loops=1)\n                -> Stream results  (cost=1.06 rows=1) (actual time=0.0132..0.0132 rows=0 loops=1)\n                    -> Nested loop inner join  (cost=1.06 rows=1) (actual time=0.0123..0.0123 rows=0 loops=1)\n                        -> Index range scan on l using idx_loan_library_checkout over (CheckoutLibraryID = 1 AND '2026-12-14 05:00:00.000000' < CheckoutAt <= '2026-11-13 05:00:00.000000'), with index condition: ((l.CheckoutLibraryID = 1) and (l.CheckoutAt >= TIMESTAMP'2026-11-13 05:00:00') and (l.CheckoutAt < TIMESTAMP'2026-12-14 05:00:00'))  (cost=0.71 rows=1) (actual time=0.0117..0.0117 rows=0 loops=1)\n                        -> Single-row index lookup on cp using PRIMARY (BookCopyID=l.BookCopyID)  (cost=0.35 rows=1) (never executed)"
+    }
+  },
+  "scaled": {
+    "available_catalog": {
+      "rows_returned": 4,
+      "median_client_ms": 1.334,
+      "samples_ms": [
+        5.07,
+        1.443,
+        1.334,
+        1.321,
+        1.304
+      ],
+      "plan_scope": "direct query",
+      "plan": "-> Sort: vw_availablecatalog.Title  (cost=2.6..2.6 rows=0) (actual time=0.0594..0.0596 rows=4 loops=1)\n    -> Table scan on vw_AvailableCatalog  (cost=2.5..2.5 rows=0) (actual time=0.0523..0.0527 rows=4 loops=1)\n        -> Materialize  (cost=0..0 rows=0) (actual time=0.052..0.052 rows=4 loops=1)\n            -> Table scan on <temporary>  (actual time=0.0455..0.0457 rows=4 loops=1)\n                -> Aggregate using temporary table  (actual time=0.0451..0.0451 rows=4 loops=1)\n                    -> Nested loop inner join  (cost=5.25 rows=8) (actual time=0.0136..0.0316 rows=7 loops=1)\n                        -> Nested loop inner join  (cost=2.95 rows=6) (actual time=0.009..0.0158 rows=6 loops=1)\n                            -> Table scan on bt  (cost=0.85 rows=6) (actual time=0.0051..0.0076 rows=6 loops=1)\n                            -> Single-row index lookup on bc using PRIMARY (CategoryID=bt.CategoryID)  (cost=0.267 rows=1) (actual time=0.0011..0.00113 rows=1 loops=6)\n                        -> Filter: (cp.CopyStatus = 'AVAILABLE')  (cost=0.272 rows=1.33) (actual time=0.00167..0.00235 rows=1.17 loops=6)\n                            -> Covering index lookup on cp using idx_book_copy_library_status_title (CurrentLibraryID=1, CopyStatus='AVAILABLE', BookTitleID=bt.BookTitleID)  (cost=0.272 rows=1.33) (actual time=0.00142..0.002 rows=1.17 loops=6)"
+    },
+    "daily_drilldown_12_rows_offset_12": {
+      "rows_returned": 12,
+      "median_client_ms": 1.673,
+      "samples_ms": [
+        8.483,
+        1.652,
+        1.803,
+        1.673,
+        1.072
+      ],
+      "plan_scope": "expanded demo director checkout scope",
+      "plan": "-> Limit/Offset: 12/12 row(s)  (cost=178 rows=12) (actual time=0.542..0.559 rows=12 loops=1)\n    -> Nested loop inner join  (cost=178 rows=55.6) (actual time=0.522..0.556 rows=24 loops=1)\n        -> Nested loop inner join  (cost=158 rows=55.6) (actual time=0.515..0.539 rows=24 loops=1)\n            -> Filter: (l.CheckoutLibraryID in (1,2))  (cost=139 rows=55.6) (actual time=0.501..0.514 rows=24 loops=1)\n                -> Index range scan on l using ix_checkout_daily over ('2026-12-13 05:00:00.000000' <= CheckoutAt < '2026-12-14 05:00:00.000000') (reverse), with index condition: ((l.CheckoutAt >= TIMESTAMP'2026-12-13 05:00:00') and (l.CheckoutAt < TIMESTAMP'2026-12-14 05:00:00'))  (cost=139 rows=278) (actual time=0.498..0.508 rows=24 loops=1)\n            -> Single-row index lookup on c using PRIMARY (BookCopyID=l.BookCopyID)  (cost=0.252 rows=1) (actual time=667e-6..692e-6 rows=1 loops=24)\n        -> Single-row index lookup on t using PRIMARY (BookTitleID=c.BookTitleID)  (cost=0.252 rows=1) (actual time=483e-6..529e-6 rows=1 loops=24)"
+    },
+    "title_demand": {
+      "rows_returned": 1,
+      "median_client_ms": 13.392,
+      "samples_ms": [
+        38.1,
+        17.229,
+        13.392,
+        12.821,
+        10.233
+      ],
+      "plan_scope": "direct query",
+      "plan": "-> Sort: patrons DESC  (actual time=13.5..13.5 rows=1 loops=1)\n    -> Stream results  (actual time=13.5..13.5 rows=1 loops=1)\n        -> Group aggregate: count(distinct loan.PatronUserID), count(0)  (actual time=13.4..13.4 rows=1 loops=1)\n            -> Sort: cp.BookTitleID  (actual time=12.5..12.8 rows=3058 loops=1)\n                -> Stream results  (cost=2569 rows=3058) (actual time=1.43..11.8 rows=3058 loops=1)\n                    -> Nested loop inner join  (cost=2569 rows=3058) (actual time=1.43..11.3 rows=3058 loops=1)\n                        -> Index range scan on l using idx_loan_library_checkout over (CheckoutLibraryID = 1 AND '2026-12-14 05:00:00.000000' < CheckoutAt <= '2026-11-13 05:00:00.000000'), with index condition: ((l.CheckoutLibraryID = 1) and (l.CheckoutAt >= TIMESTAMP'2026-11-13 05:00:00') and (l.CheckoutAt < TIMESTAMP'2026-12-14 05:00:00'))  (cost=1499 rows=3058) (actual time=1.42..9.79 rows=3058 loops=1)\n                        -> Single-row index lookup on cp using PRIMARY (BookCopyID=l.BookCopyID)  (cost=0.25 rows=1) (actual time=248e-6..286e-6 rows=1 loops=3058)"
+    }
+  }
+}
