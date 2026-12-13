@@ -83,6 +83,9 @@ def verify():
             query(admin, "UPDATE UserAccount SET IsActive=TRUE WHERE UserID=%s", (auditor_id,))
         require(not query(admin, "SELECT DonationID FROM final_donation_violations"),
                 "T01 installed donation rows satisfy quantity, receipt and inventory invariants")
+        query(admin, "CALL sp_RecordVisit(1,1,1,NULL,@verified_visit)")
+        require(bool(query(admin, "SELECT VersionID FROM VisitHistory WHERE VisitID=@verified_visit")),
+                "T02 database-side visit creates a matching immutable history record")
         old_role = query(admin, "SELECT UserID FROM UserRole WHERE UserID=6 AND RoleCode='PATRON'")
         if old_role:
             query(admin, "DELETE FROM UserRole WHERE UserID=6 AND RoleCode='PATRON'")

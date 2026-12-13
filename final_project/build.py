@@ -154,7 +154,7 @@ def provision(cursor, passwords):
 def runtime_privileges(cursor):
     account = f"'{DEFINER}'@'localhost'"
     groups = {
-        "INSERT": {"Loan", "Donation", "DonationItem", "DonationReceipt", "DonationRequest", "BookCopy",
+        "INSERT": {"Loan", "Donation", "DonationItem", "DonationReceipt", "DonationRequest", "BookCopy", "Visit", "InventoryAdjustment",
                    "RejectedOperation", "AuditEvent", "WarehouseChange", *(f"{table}History" for table in CORE)},
         "UPDATE": {"Loan", "BookCopy", "Donation", "DonationItem", "DonationRequest", "ChangeSequence"},
     }
@@ -168,7 +168,8 @@ def runtime_privileges(cursor):
         cursor.execute(f"GRANT TRIGGER ON {SCHEMA}.`{name}` TO {account}")
         cursor.execute(f"GRANT SELECT ON {SCHEMA}.`{name}` TO {account}")
     for kind, routines in {"FUNCTION": ("final_person", "fn_HasRole", "fn_DirectorManagesLibrary"),
-                           "PROCEDURE": ("final_donation", "final_checkout", "final_return", "sp_CheckoutCopy", "sp_ReturnCopy")}.items():
+                           "PROCEDURE": ("final_donation", "final_checkout", "final_return", "sp_CheckoutCopy", "sp_ReturnCopy",
+                                         "sp_RecordVisit", "sp_AdjustInventory", "sp_RegisterBookCopy", "sp_SetLibraryStatus")}.items():
         for name in routines:
             cursor.execute(f"GRANT EXECUTE ON {kind} {SCHEMA}.{name} TO {account}")
     # MySQL 8.0.42 on Windows rejected definer views after replacing schema SELECT
