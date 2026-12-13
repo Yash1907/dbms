@@ -27,17 +27,29 @@ BEGIN
     DECLARE v_note VARCHAR(567);
     DECLARE v_before JSON;
     DECLARE v_count INT;
+    DECLARE v_request_key CHAR(36);
+    DECLARE v_request_sha CHAR(64);
+    DECLARE v_previous_sha CHAR(64);
+    DECLARE v_previous_id BIGINT UNSIGNED;
     DECLARE v_error INT;
     DECLARE v_message VARCHAR(512);
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         GET DIAGNOSTICS CONDITION 1 v_error=MYSQL_ERRNO, v_message=MESSAGE_TEXT;
         ROLLBACK;
-        START TRANSACTION;
-        INSERT INTO RejectedOperation
-           (DonationID,DatabaseLogin,SystemID,PersonID,ActionCode,ErrorNumber,Reason,BeforeData,RequestedData)
-        VALUES (p_id,USER(),v_system,v_actor,COALESCE(p_action,''),v_error,v_message,v_before,COALESCE(p_payload,JSON_OBJECT()));
-        COMMIT;
+        BEGIN
+            DECLARE EXIT HANDLER FOR SQLEXCEPTION
+            BEGIN
+                ROLLBACK;
+                SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31090, MESSAGE_TEXT='Business changes rolled back, but the audit record could not be saved.';
+            END;
+            START TRANSACTION;
+            INSERT INTO RejectedOperation
+               (DonationID,DatabaseLogin,SystemID,PersonID,ActionCode,ErrorNumber,Reason,BeforeData,RequestedData)
+            VALUES (p_id,USER(),v_system,v_actor,COALESCE(p_action,''),v_error,v_message,v_before,
+                JSON_OBJECT('hasPayload',p_payload IS NOT NULL));
+            COMMIT;
+        END;
         RESIGNAL;
     END;
 
@@ -71,7 +83,8 @@ BEGIN
 
     IF p_payload IS NULL OR JSON_TYPE(p_payload)<>'OBJECT' OR EXISTS (
         SELECT 1 FROM JSON_TABLE(JSON_KEYS(p_payload),'$[*]' COLUMNS (FieldCode VARCHAR(255) PATH '$')) j
-        WHERE NOT EXISTS (SELECT 1 FROM TransitionField f WHERE f.FromState=v_state AND f.ActionCode=p_action AND f.FieldCode=j.FieldCode)
+        WHERE NOT (p_id IS NULL AND j.FieldCode='_requestKey')
+            AND NOT EXISTS (SELECT 1 FROM TransitionField f WHERE f.FromState=v_state AND f.ActionCode=p_action AND f.FieldCode=j.FieldCode)
     ) OR EXISTS (
         SELECT 1 FROM TransitionField f LEFT JOIN Indicator i USING (IndicatorCode)
         WHERE f.FromState=v_state AND f.ActionCode=p_action AND (
@@ -82,8 +95,9 @@ BEGIN
                     OR (i.MaxInteger IS NOT NULL AND CAST(JSON_UNQUOTE(JSON_EXTRACT(p_payload,CONCAT('$.',f.FieldCode))) AS DECIMAL(40,0))>i.MaxInteger)))
                 OR (f.FieldType='text' AND (JSON_TYPE(JSON_EXTRACT(p_payload,CONCAT('$.',f.FieldCode)))<>'STRING'
                     OR (i.MatchPattern IS NOT NULL AND NOT REGEXP_LIKE(JSON_UNQUOTE(JSON_EXTRACT(p_payload,CONCAT('$.',f.FieldCode))),i.MatchPattern))))
-                OR (f.FieldType='select' AND NOT EXISTS (SELECT 1 FROM IndicatorValue iv WHERE iv.IndicatorCode=f.IndicatorCode
-                    AND BINARY iv.ValueCode=BINARY JSON_UNQUOTE(JSON_EXTRACT(p_payload,CONCAT('$.',f.FieldCode)))))
+                OR (f.FieldType='select' AND (JSON_TYPE(JSON_EXTRACT(p_payload,CONCAT('$.',f.FieldCode)))<>'STRING'
+                    OR NOT EXISTS (SELECT 1 FROM IndicatorValue iv WHERE iv.IndicatorCode=f.IndicatorCode
+                        AND BINARY iv.ValueCode=BINARY JSON_UNQUOTE(JSON_EXTRACT(p_payload,CONCAT('$.',f.FieldCode))))))
             ))
         )
     ) THEN
@@ -91,21 +105,42 @@ BEGIN
     END IF;
 
     IF v_rule='OFFER' THEN
+        IF JSON_CONTAINS_PATH(p_payload,'one','$._requestKey') THEN
+            IF NOT REGEXP_LIKE(JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$._requestKey')),
+                    '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$','c') THEN
+                SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31002, MESSAGE_TEXT='The submission request key is invalid.';
+            END IF;
+            SET v_request_key=JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$._requestKey'));
+            SET v_request_sha=SHA2(CAST(JSON_REMOVE(p_payload,'$._requestKey') AS CHAR),256);
+            INSERT INTO DonationRequest (PersonID,RequestKey,PayloadSHA)
+            VALUES (v_actor,v_request_key,v_request_sha) ON DUPLICATE KEY UPDATE RequestKey=RequestKey;
+            SELECT PayloadSHA,DonationID INTO v_previous_sha,v_previous_id FROM DonationRequest
+             WHERE PersonID=v_actor AND RequestKey=v_request_key FOR UPDATE;
+            IF v_previous_sha<>v_request_sha THEN
+                SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31003, MESSAGE_TEXT='This request key belongs to a different offer.';
+            END IF;
+        END IF;
         SET v_library=JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$.library'));
         SET v_title=JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$.title'));
         SET v_offered=JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$.quantity'));
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM Library WHERE LibraryID=v_library AND LibraryStatus='ACTIVE' FOR SHARE) THEN
+    IF v_previous_id IS NULL AND NOT EXISTS (SELECT 1 FROM Library WHERE LibraryID=v_library AND LibraryStatus='ACTIVE' FOR SHARE) THEN
         SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31002, MESSAGE_TEXT='Select an active receiving library.';
     END IF;
 
-    IF v_rule='OFFER' THEN
+    IF v_previous_id IS NOT NULL THEN
+        SET v_id=v_previous_id;
+        SET v_next=(SELECT DonationStatus FROM Donation WHERE DonationID=v_id);
+    ELSEIF v_rule='OFFER' THEN
         IF NOT EXISTS (SELECT 1 FROM BookTitle WHERE BookTitleID=v_title) THEN
             SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31002, MESSAGE_TEXT='Select an existing book title.';
         END IF;
         INSERT INTO Donation (DonorUserID,ReceivingLibraryID,DonationStatus) VALUES (v_actor,v_library,v_next);
         SET v_id=LAST_INSERT_ID();
         INSERT INTO DonationItem (DonationID,BookTitleID,OfferedQuantity) VALUES (v_id,v_title,v_offered);
+        IF v_request_key IS NOT NULL THEN
+            UPDATE DonationRequest SET DonationID=v_id WHERE PersonID=v_actor AND RequestKey=v_request_key;
+        END IF;
     ELSE
         SET v_quantity=CASE v_rule WHEN 'ALL' THEN v_offered WHEN 'ZERO' THEN 0 ELSE JSON_UNQUOTE(JSON_EXTRACT(p_payload,'$.quantity')) END;
         IF v_rule='BETWEEN' AND (v_quantity IS NULL OR v_quantity < 1 OR v_quantity >= v_offered) THEN
