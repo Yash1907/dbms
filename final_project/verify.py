@@ -124,13 +124,15 @@ def verify():
         require(unchanged == "SUBMITTED" and attempt[0]["PersonID"] == 3, "T02 invalid action rolls back and its warning persists")
         def decide():
             with connect("koha_final_director", demo_password("director")) as parallel:
-                try:
-                    query(parallel, "CALL final_donation(%s,'ACCEPT_PARTIAL',%s)", (partial, '{"reason":"SPACE","quantity":2}'))
-                    return "saved"
-                except Error as error:
-                    if error.errno == 31003:
-                        return "stale"
-                    raise
+                for attempt in range(3):
+                    try:
+                        query(parallel, "CALL final_donation(%s,'ACCEPT_PARTIAL',%s)", (partial, '{"reason":"SPACE","quantity":2}'))
+                        return "saved"
+                    except Error as error:
+                        if error.errno == 31003:
+                            return "stale"
+                        if error.errno not in (1205, 1213) or attempt == 2:
+                            raise
         with ThreadPoolExecutor(max_workers=2) as threads:
             results = list(threads.map(lambda _: decide(), range(2)))
         row = query(admin, "SELECT AcceptedQuantity,COUNT(BookCopyID) AS copies FROM DonationItem LEFT JOIN BookCopy USING(DonationItemID) "

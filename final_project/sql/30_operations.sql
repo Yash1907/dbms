@@ -60,22 +60,24 @@ BEGIN
     END IF;
 
     START TRANSACTION;
-    IF p_id IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM Donation d WHERE d.DonationID=p_id
-          AND (d.DonorUserID=v_actor OR EXISTS (
-              SELECT 1 FROM DirectorLibrary dl JOIN UserRole ur ON ur.UserID=dl.UserID AND ur.RoleCode='DIRECTOR'
-              WHERE dl.UserID=v_actor AND dl.LibraryID=d.ReceivingLibraryID))
-    ) THEN
-        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31001, MESSAGE_TEXT='This donation is unavailable to the current account.';
-    END IF;
     IF p_id IS NOT NULL THEN
         SET v_state=NULL;
-        SELECT d.DonationStatus,d.ReceivingLibraryID,d.DonorUserID,i.DonationItemID,i.BookTitleID,i.OfferedQuantity,
-               JSON_OBJECT('state',d.DonationStatus,'offered',i.OfferedQuantity,'accepted',i.AcceptedQuantity,'reason',d.DecisionNote)
-        INTO v_state,v_library,v_donor,v_item,v_title,v_offered,v_before
-        FROM Donation d JOIN DonationItem i USING (DonationID) WHERE d.DonationID=p_id FOR UPDATE;
-        IF v_state IS NULL THEN
-            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31002, MESSAGE_TEXT='The donation could not be found.';
+        SELECT d.DonationStatus,d.ReceivingLibraryID,d.DonorUserID,
+               JSON_OBJECT('state',d.DonationStatus,'reason',d.DecisionNote)
+        INTO v_state,v_library,v_donor,v_before
+        FROM Donation d WHERE d.DonationID=p_id FOR UPDATE;
+        IF v_state IS NULL OR (v_donor<>v_actor AND NOT EXISTS (
+            SELECT 1 FROM DirectorLibrary dl JOIN UserRole ur ON ur.UserID=dl.UserID AND ur.RoleCode='DIRECTOR'
+            WHERE dl.UserID=v_actor AND dl.LibraryID=v_library
+        )) THEN
+            SET v_before=NULL;
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31001, MESSAGE_TEXT='This donation is unavailable to the current account.';
+        END IF;
+        SELECT DonationItemID,BookTitleID,OfferedQuantity,
+               JSON_SET(v_before,'$.offered',OfferedQuantity,'$.accepted',AcceptedQuantity)
+        INTO v_item,v_title,v_offered,v_before FROM DonationItem WHERE DonationID=p_id FOR UPDATE;
+        IF v_item IS NULL THEN
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=31090, MESSAGE_TEXT='The donation has no item.';
         END IF;
     END IF;
 
