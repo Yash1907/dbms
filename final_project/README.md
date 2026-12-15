@@ -2,6 +2,17 @@
 
 MySQL is the operational data store. The local Flask application serves the daily dashboard, donation desk and audit trail. Separate DuckDB databases store warehouse facts and quarterly reporting aggregates. The final database is `koha_lite_final`.
 
+## Final deliverables
+
+| Deliverable | PDF | Editable file |
+| --- | --- | --- |
+| Functional Requirements Document | [FRD PDF](../output/pdf/KOHA-Lite_Final_FRD.pdf) | [FRD Word file](../output/docx/KOHA-Lite_Final_FRD.docx) |
+| Technical Design Document, including requirement traceability | [TDD PDF](../output/pdf/KOHA-Lite_Final_TDD.pdf) | [TDD Word file](../output/docx/KOHA-Lite_Final_TDD.docx) |
+| Testing Plan | [Testing Plan PDF](../output/pdf/KOHA-Lite_Final_Testing_Plan.pdf) | [Testing Plan Word file](../output/docx/KOHA-Lite_Final_Testing_Plan.docx) |
+| Entity-Relationship Diagram | [ERD PDF](../output/pdf/KOHA-Lite_Final_ERD.pdf) | [Draw.io source](docs/KOHA-Lite_Final_ERD.drawio) |
+
+The final schema is in [the base database scripts](../database/) and [the final SQL scripts](sql/). The [build module](build.py) installs the tagged release. Test output is in [the evidence folder](evidence/).
+
 ## Install the exact release
 
 Use MySQL Server 8.0.42 or a compatible MySQL 8.0 release, Python 3.11 or newer, and Git. The MySQL administrator must be able to create the schema, accounts, roles and definer objects. Use a disposable local server for the verification and scale commands.
