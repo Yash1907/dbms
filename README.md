@@ -1,5 +1,7 @@
 # KOHA-Lite database project
 
+**Final submission.** Open the [final project guide and course-template deliverables](https://github.com/Yash1907/dbms/blob/codex/final-project/final_project/README.md) for the final system, setup instructions, and submission documents.
+
 KOHA-Lite is a MySQL 8 database for tracking books across participating Little Free Libraries. It records individual book copies, checkouts, returns, donations, visits, director assignments, inventory fixes, reports, and audit history. [Watch the midterm demo](https://youtu.be/ZkD1lQ0C_84).
 
 ## Deliverables
