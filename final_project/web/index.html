@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KOHA-Lite | Library operations</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="top"><a href="/">KOHA<span>‑</span>Lite</a><span id="operator">Operations</span><button id="signout" hidden>Sign out</button></header>
+  <main>
+    <section id="login" class="login" aria-labelledby="login-title">
+      <h1 id="login-title">Library operations</h1>
+      <p>Sign in with a provisioned library account.</p>
+      <form id="login-form">
+        <label>Account<input name="account" required autocomplete="username" autocapitalize="off"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="primary">Sign in</button>
+      </form>
+    </section>
+    <div id="notice" role="status" hidden></div>
+    <div id="operations" hidden>
+      <nav aria-label="Operations">
+        <button data-tab="dashboard" aria-current="page">Daily activity</button>
+        <button data-tab="workflow">Donation desk</button>
+        <button data-tab="circulation" hidden>Circulation</button>
+        <button data-tab="audit">Audit trail</button>
+      </nav>
+      <section id="dashboard" aria-labelledby="daily-title">
+        <div class="heading"><div><h1 id="daily-title">Daily activity</h1><p>Eastern time · Select a metric to see its records.</p></div>
+          <label>Activity date<input id="day" type="date"></label></div>
+        <div id="metrics" class="metrics" aria-label="Daily metrics"></div>
+        <div class="panel"><h2 id="metric-title">Checkouts</h2><div id="activity-table"></div></div>
+      </section>
+      <section id="workflow" hidden aria-labelledby="workflow-title">
+        <div class="heading"><div><h1 id="workflow-title">Donation desk</h1><p>Open a donation by ID or start a new offer.</p></div></div>
+        <form id="workflow-search" class="toolbar"><label>Donation ID<input name="id" type="number" min="1" placeholder="Leave blank for a new offer"></label><button>Open workflow</button></form>
+        <div id="workflow-content" class="panel" aria-live="polite"><p>Choose a donation to see the actions available to your account.</p></div>
+      </section>
+      <section id="circulation" hidden aria-labelledby="circulation-title">
+        <div class="heading"><div><h1 id="circulation-title">Circulation</h1><p>Choose an available copy or return an active loan.</p></div><button id="load-circulation">Refresh copies and loans</button></div>
+        <div class="panel"><h2>Available copies</h2><div id="circulation-copies" aria-live="polite"></div></div>
+        <div class="panel"><h2>Your active loans</h2><div id="circulation-loans" aria-live="polite"></div></div>
+      </section>
+      <section id="audit" hidden aria-labelledby="audit-title">
+        <div class="heading"><div><h1 id="audit-title">Audit trail</h1><p>See who changed a donation, when it changed, and what changed.</p></div></div>
+        <form id="audit-search" class="toolbar"><label>Donation ID<input name="id" type="number" min="1" required></label><button class="primary">Find history</button></form>
+        <button id="review-attempts" hidden>Review failed attempts</button>
+        <div id="audit-table" class="panel"><p>Enter a donation ID to view its history.</p></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

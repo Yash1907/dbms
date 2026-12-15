@@ -1,0 +1,3 @@
+PASS T08 interrupted upgrade resumed; repeat verification preserved populated ODS, receipts and temporal history.
+PASS T08 deployment refused a changed migration checksum and an unmanifested index.
+PASS T06 original warehouse facts survived migration; the missing legacy seed quantity loaded once as a correction.

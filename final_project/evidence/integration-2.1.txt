@@ -1,0 +1,46 @@
+PASS T03 session identity binds to the patron
+PASS T03 patron cannot see another patron’s known loan
+PASS T03 direct DML and legacy self-asserted procedures denied
+PASS T03 director cannot read or decide an unassigned library's donation
+PASS T03 director audit view omits unassigned libraries
+PASS T03 visible donation audit is scoped to its owner and assigned director
+PASS T03 auditor can review unlinked failures without seeing raw payloads or contact fields
+PASS T03 separate auditor session is provisioned
+PASS T03 inactive auditor cannot read attempts through direct SQL
+PASS T02 maintenance edits are attributed to the maintenance session
+PASS T01 installed donation rows satisfy quantity, receipt and inventory invariants
+PASS T02 database-side visit creates a matching immutable history record
+PASS T02 revocation preserves a temporal deletion record
+PASS T01 a retried offer returns the existing donation
+PASS T01 submitted donations have no receipt
+PASS T01 accepting all records all three copies
+PASS T02 late receipt failure rolls back inventory, histories and outbox while retaining the rejection
+PASS T02 invalid action rolls back and its warning persists
+PASS T01 concurrent decisions commit two copies once
+PASS T01 decision has exactly one owner-keyed receipt
+PASS T02 temporal history captures business rejection and reason
+PASS T02 a rejected offer creates zero copies
+PASS T02 temporal versions are append-only
+PASS T04 workflow API emits fields and numeric limits from metadata
+PASS T04 one metadata update changes the generated form and enforces the limit in MySQL
+PASS T04 audit API paginates
+PASS T05 dashboard counts actual ODS decisions by Eastern day
+PASS T05 SQL pages of one row differ
+PASS T05 checkouts count reconciles to all its scoped pages
+PASS T05 returns count reconciles to all its scoped pages
+PASS T05 donations count reconciles to all its scoped pages
+PASS T05 decisions count reconciles to all its scoped pages
+PASS T05 visits count reconciles to all its scoped pages
+PASS T05 empty and invalid pages return appropriate results
+PASS T07 stale workflow returns a retry warning
+PASS T07 malformed JSON returns a structured warning
+PASS T05 patron checks out an available copy through the API
+PASS T05 cross-library return updates the ODS and a duplicate is a retry warning
+PASS T07 simulated database outage returns a critical response
+PASS T06 interrupted fact write rolls back rows and watermark together
+PASS T06 warehouse sweep is incremental and replay-safe
+PASS T06 report refresh resumes after the fact commit without replay
+PASS T06 warehouse refuses a different source with an overlapping watermark
+PASS T06 independent operational records reconcile exactly to the regional quarterly report
+PASS T01 final invariant check passes for all decisions and failures
+PASS T07 unavailable local MySQL socket produces a critical response

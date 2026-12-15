@@ -1,6 +1,6 @@
 # KOHA-Lite database project
 
-**Final submission.** Open the [final project guide and course-template deliverables](https://github.com/Yash1907/dbms/blob/codex/final-project/final_project/README.md) for the final system, setup instructions, and submission documents.
+The [final project guide](final_project/README.md) covers release `v2.1.0`, the operational GUI, audit history, and intraday warehouse and reporting. The remaining setup instructions on this page apply to the October midterm release.
 
 KOHA-Lite is a MySQL 8 database for tracking books across participating Little Free Libraries. It records individual book copies, checkouts, returns, donations, visits, director assignments, inventory fixes, reports, and audit history. [Watch the midterm demo](https://youtu.be/ZkD1lQ0C_84).
 
@@ -153,6 +153,3 @@ ORDER BY LibraryName, Title;
 
 The current database should be `koha_lite`, the base-table count should be 14,
 and the available-catalog query should return the included sample data.
-
-TO-DO: Extract a case study from this book and begin researching it avidly--
-<https://open.umn.edu/opentextbooks/textbooks/artificial-intelligence-and-librarianship>
